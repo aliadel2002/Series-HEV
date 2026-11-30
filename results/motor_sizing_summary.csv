@@ -1,0 +1,21 @@
+Quantity,Value,Unit
+0-60 mph time,8.63391914522932,s
+Peak power P_pk,85,kW
+Peak torque T_pk,341.764298849965,N m
+Base speed,2375,rpm
+Max speed,9500,rpm
+Constant-power speed ratio,4,-
+Continuous power P_cont,55,kW
+Continuous torque T_cont,221.141605138212,N m
+Gradeability power (motor shaft),51.749343423881,kW
+Top-speed power (motor shaft),27.4825265323803,kW
+Peak wheel force / adhesion limit,1.08959475770493,-
+Speed at max motor speed,134.303085940964,km/h
+UDDS points outside envelope,0,samples
+HWFET points outside envelope,0,samples
+UDDS max |T|,99.9532155910642,N m
+HWFET max |T|,95.4784131581609,N m
+UDDS max motor power,37.1787710927668,kW
+HWFET max motor power,30.2878740063298,kW
+UDDS rms torque,42.0591206046352,N m
+HWFET rms torque,23.1848036263367,N m

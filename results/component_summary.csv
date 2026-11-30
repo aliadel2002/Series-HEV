@@ -1,0 +1,36 @@
+Quantity,Value,Unit
+"Motor peak efficiency",97.8683071139902,%
+"Motor efficiency at rated corner (T_pk, w_b)",95.862916030077,%
+"Motor efficiency at P_pk, w_max",97.0167353868542,%
+"Motor efficiency at P_pk, w_max (P6 windage)",76.4087870105062,%
+"Motor efficiency at 26 m/s cruise",88.5783286408396,%
+"Motor efficiency at 26 m/s cruise (P6 windage)",56.0305688081627,%
+"Motor cruise torque / speed at 26 m/s",17.5923,N m
+"Motor loss coefficient kc",0.0242574018844857,W/(N m)^2
+"Motor loss coefficient ki",1.02529289654989,W/(rad/s)
+"Motor loss coefficient kw (1 % windage at w_max)",8.63301023754983e-07,W/(rad/s)^3
+"Motor loss coefficient kw (pure P6 scaling)",2.48630694841435e-05,W/(rad/s)^3
+"Motor constant loss P0",566.666666666667,W
+"Motor torque constant k_t (p = 4, i_d = 0)",1.19087041411107,N m/A
+"Inverter efficiency at 26 m/s cruise",97.3613894532117,%
+"Inverter loss at rated motor corner",3.15266976884819,kW
+"Inverter DC current at rated motor corner",268.482312920609,A
+"Generator efficiency at rated point",97.575,%
+"Rectifier efficiency at rated generator power",99.53434225844,%
+"Rectifier loss at rated generator power",181.74621653085,W
+"Battery capacity",14.2857142857143,Ah
+"Battery R_dis",0.0789930555555556,ohm
+"Battery R_ch",0.118489583333333,ohm
+"Battery max discharge power at SOC 50 %",71.3492063492064,kW
+"Battery max charge power at SOC 50 %",72.2843406593407,kW
+"Battery step check: battery_current returns I",142.857142857143,A
+"UDDS shaft energy motoring",1.55316960196602,kWh
+"UDDS shaft energy braking",0.618696086536083,kWh
+"UDDS DC energy drawn (motor + inverter)",1.82929622724909,kWh
+"UDDS DC energy returned by regen (no limits)",0.516984334878589,kWh
+"HWFET shaft energy motoring",2.01636484971351,kWh
+"HWFET shaft energy braking",0.18222252757538,kWh
+"HWFET DC energy drawn (motor + inverter)",2.34355403412129,kWh
+"HWFET DC energy returned by regen (no limits)",0.153744627156442,kWh
+"UDDS net DC energy per km",109.448354617513,Wh/km
+"HWFET net DC energy per km",132.663061120563,Wh/km

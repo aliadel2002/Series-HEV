@@ -1,0 +1,18 @@
+Quantity,Value,Unit
+Genset rated DC power,60,kW
+Engine scale factor k (torque and fuel),0.474080534620541,-
+Scaled engine max power,61.6304695006703,kW
+Equivalent displacement,0.709224479792329,L
+Generator peak torque / base speed,178.341706656472,N m
+Engine minimum BSFC (map),223.071718305344,g/kWh
+Best genset point DC power,22.75,kW
+Best genset point speed,3135.25179856115,rpm
+Best genset point torque,71.4799135105369,N m
+Best genset point fuel rate,1.45489511139117,g/s
+Best genset point fuel per DC energy,230.225160483877,g/kWh_dc
+Best genset point efficiency (fuel -> DC),36.3468202374918,%
+DC power to hold 90 km/h,12.9611400302322,kW
+DC power to hold 100 km/h,16.3440646491626,kW
+DC power to hold 130 km/h (minimum rating),30.5510236570087,kW
+Rating margin over 130 km/h,96.3927646864148,%
+Genset efficiency at 130 km/h power,35.8800153376173,%

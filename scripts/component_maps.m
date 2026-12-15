@@ -1,31 +1,25 @@
-%COMPONENT_MAPS  Stand-alone checks of the component models (handout Track B step 2).
-%
-%   Motor efficiency map (both quadrants), inverter loss vs current, generator efficiency
-%   map, rectifier loss, battery OCV(SOC) and voltage response to a current step, and the
-%   motor + inverter energy on each drive cycle.
-%   Outputs: results/comp_*.png, results/component_summary.csv
-%   Needs results/wheel_demand_*.mat (scripts/run_road_load.m).
+% Plots and checks of the motor, inverter, generator and battery models.
 
 root = fileparts(fileparts(mfilename('fullpath')));
 run(fullfile(root, 'init_params.m'));
 resDir = fullfile(root, 'results');
 try, set(groot, 'DefaultFigureTheme', 'light'); catch, end
 rpm  = @(w) w * 60 / (2*pi);
-V_nom = interp1(P.bat.SOC_bp, P.bat.OCV_tb, 0.5);      % bus voltage at 50 % SOC (342 V)
+V_nom = interp1(P.bat.SOC_bp, P.bat.OCV_tb, 0.5);
 
-%% ---- 1. Cycle operating points on the motor shaft ----
+% Cycle operating points on the motor shaft
 cyc_names = {'UDDS', 'HWFET'};  OP = struct();
 for c = 1:2
     W  = load(fullfile(resDir, sprintf('wheel_demand_%s.mat', cyc_names{c})));
-    F  = W.F_trac;  F(W.v <= 0.05) = 0;                % no traction force at standstill
+    F  = W.F_trac;  F(W.v <= 0.05) = 0;
     w  = W.v * P.G / P.r;
     T  = F * P.r / P.G;
-    T(F > 0) = T(F > 0) / P.eta_fd;                    % motoring: driveline losses added
-    T(F < 0) = T(F < 0) * P.eta_fd;                    % braking: driveline losses subtracted
+    T(F > 0) = T(F > 0) / P.eta_fd;
+    T(F < 0) = T(F < 0) * P.eta_fd;
     OP.(cyc_names{c}) = struct('w', w, 'T', T, 'dt', W.dt, 'd_km', sum(W.v) * W.dt / 1e3);
 end
 
-%% ---- 2. Motor efficiency map, both quadrants ----
+% Motor efficiency map, both quadrants
 M  = P.mot;
 wv = linspace(1, M.w_max, 300);  Tv = linspace(-M.T_pk, M.T_pk, 301);
 [WW, TT] = meshgrid(wv, Tv);
@@ -33,8 +27,8 @@ wv = linspace(1, M.w_max, 300);  Tv = linspace(-M.T_pk, M.T_pk, 301);
 Pm  = TT .* WW;
 ETA = nan(size(TT));
 mo = TT > 0;  ge = TT < 0;
-ETA(mo) = Pm(mo) ./ Pe(mo);                            % motoring: shaft / electrical
-ETA(ge) = Pe(ge) ./ Pm(ge);                            % generating: electrical / shaft
+ETA(mo) = Pm(mo) ./ Pe(mo);
+ETA(ge) = Pe(ge) ./ Pm(ge);
 ETA(abs(TT) > Tl) = NaN;  ETA(ETA <= 0) = NaN;
 ETA = 100 * ETA;
 
@@ -43,11 +37,10 @@ eta_pk = max(ETA(mo), [], 'omitnan');
 [ip, jp] = find(ETA == eta_pk & mo, 1);
 eta_corner = eta_at(M.T_pk, M.w_b, M);
 eta_maxspd = eta_at(M.P_pk / M.w_max, M.w_max, M);
-% HWFET-like cruise: 26 m/s flat
 v_cr = 26;  F_cr = P.Cr*P.m*P.g + 0.5*P.rho*P.Cd*P.A*v_cr^2;
 w_cr = v_cr * P.G / P.r;  T_cr = F_cr * P.r / P.G / P.eta_fd;
 eta_cr = eta_at(T_cr, w_cr, M);
-M6 = M;  M6.kw = M.kw_P6;                              % pure P6 windage scaling
+M6 = M;  M6.kw = M.kw_P6;
 eta_cr_P6 = eta_at(T_cr, w_cr, M6);
 eta_maxspd_P6 = eta_at(M.P_pk / M.w_max, M.w_max, M6);
 
@@ -76,12 +69,11 @@ title(sprintf('Traction motor efficiency map (%.0f kW peak, %.0f kW continuous);
 xlim([0 M.n_max]); ylim([-1.05 1.05] * M.T_pk);
 exportgraphics(f, fullfile(resDir, 'comp_motor_map.png'), 'Resolution', 150); close(f);
 
-%% ---- 3. Inverter loss vs motor torque ----
-% conduction uses the phase current I_pk = |T|/k_t; switching scales with I_dc
+% Inverter loss vs motor torque
 Tq = linspace(1, M.T_pk, 200);
 inv_at = @(T, w) inverter_dc(machine_power(T, w, M), V_nom, P.inv, abs(T) / M.kt);
 [~, ~, Pl_b, Pc_b, Ps_b] = inv_at(Tq, M.w_b);
-[~, Idc_pk, Pl_pk] = inv_at(M.T_pk, M.w_b);                 % motor at rated corner
+[~, Idc_pk, Pl_pk] = inv_at(M.T_pk, M.w_b);
 [~, ~, Pl_cr] = inv_at(T_cr, w_cr);  Pe_cr = machine_power(T_cr, w_cr, M);
 eta_inv_cr = 100 * Pe_cr / (Pe_cr + Pl_cr);
 f = figure('Visible', 'off', 'Position', [100 100 950 400]); setLight(f);
@@ -92,8 +84,8 @@ plot(Tq, Pc_b / 1e3, 'LineWidth', 1.4); plot(Tq, Ps_b / 1e3, 'LineWidth', 1.4); 
 plot(M.T_pk, Pl_pk / 1e3, 'ro', 'MarkerFaceColor', 'r');
 text(M.T_pk - 15, Pl_pk/1e3 + 0.05, sprintf('rated corner: %.0f A dc, %.2f kW', Idc_pk, Pl_pk/1e3), ...
     'VerticalAlignment', 'bottom', 'HorizontalAlignment', 'right', 'FontSize', 9);
-legend('Conduction (6/\pi)V_{on}I_{pk}', 'Switching (10 kHz)', 'Total', 'Location', 'southeast');
-xlabel('Motor torque [N m]'); ylabel('Inverter loss [kW]'); ylim([0 3.6]);
+legend('Conduction (6/\pi)V_{on}I_{pk} + 1.5R_{on}I_{pk}^2', 'Switching (10 kHz)', 'Total', 'Location', 'northoutside');
+xlabel('Motor torque [N m]'); ylabel('Inverter loss [kW]'); ylim([0 1.2 * Pl_pk / 1e3]);
 title(sprintf('Loss at base speed (%.0f rpm)', rpm(M.w_b)));
 nexttile; hold on; grid on; box on;
 for n = [1000 2375 5000 9000]
@@ -105,11 +97,11 @@ legend('Location', 'southeast'); xlabel('Motor torque [N m]'); ylabel('Inverter 
 title('Efficiency vs torque at four speeds');
 exportgraphics(f, fullfile(resDir, 'comp_inverter.png'), 'Resolution', 150); close(f);
 
-%% ---- 4. Generator efficiency map and rectifier ----
+% Generator efficiency map and rectifier
 G = P.gen;
 wg = linspace(100, G.w_max, 250);  Tg = linspace(0, G.T_pk, 200);
 [WG, TG] = meshgrid(wg, Tg);
-[PeG, ~, TlG] = machine_power(-TG, WG, G);             % generating: shaft torque negative
+[PeG, ~, TlG] = machine_power(-TG, WG, G);
 ETAG = 100 * PeG ./ (-TG .* WG);
 ETAG(TG > TlG | ETAG <= 0) = NaN;
 eta_gen_rated = 100 * machine_power(-G.T_pk, G.w_b, G) / (-G.P_pk);
@@ -126,13 +118,13 @@ text(rpm(G.w_b) + 600, G.T_pk * 0.97, sprintf(['rated: %.0f kW, %.0f N m\n\\eta_
     '\\eta_{rect} = %.2f %%'], G.P_pk/1e3, G.T_pk, eta_gen_rated, eta_rect), 'FontSize', 9, 'FontWeight', 'bold', ...
     'BackgroundColor', 'w', 'EdgeColor', 'k', 'VerticalAlignment', 'top');
 xlabel('Generator (engine) speed [rpm]'); ylabel('Braking torque on the engine shaft [N m]');
-title(sprintf('Generator efficiency map (%.0f kW, placeholder rating until step 4)', G.P_pk/1e3));
+title(sprintf('Generator efficiency map (%.1f kW, sized to the scaled engine)', G.P_pk/1e3));
 xlim([rpm(100) G.n_max]); ylim([0 1.05 * G.T_pk]);
 exportgraphics(f, fullfile(resDir, 'comp_generator_map.png'), 'Resolution', 150); close(f);
 
-%% ---- 5. Battery: OCV(SOC) and response to a current step ----
+% Battery: OCV and response to a current step
 B = P.bat;
-dt = 0.1;  t = (0:dt:60)';  I_step = 10 * B.Q_Ah;      % 10C discharge from t = 10 s to 40 s
+dt = 0.1;  t = (0:dt:60)';  I_step = 10 * B.Q_Ah;
 I_cmd = I_step * (t >= 10 & t < 40);
 SOC = zeros(size(t));  SOC(1) = 0.6;  Vt = zeros(size(t));  Voc = Vt;
 for k = 1:numel(t)
@@ -140,7 +132,6 @@ for k = 1:numel(t)
     Vt(k)  = Voc(k) - B.R_dis * I_cmd(k);
     if k < numel(t), SOC(k+1) = SOC(k) - B.eta_coul * I_cmd(k) * dt / (3600 * B.Q_Ah); end
 end
-% check battery_current against the step: the same terminal power must return the same current
 [I_chk, ~, ~, ok_chk] = battery_current(Vt(t == 20) * I_step, SOC(t == 20), B);
 socs = linspace(0, 1, 201);  Vs = interp1(B.SOC_bp, B.OCV_tb, socs);
 Pdis_max = arrayfun(@(s) battery_power_limit(s, B,  1), socs);
@@ -154,7 +145,7 @@ xregion(100 * B.SOC_min, 100 * B.SOC_max, 'FaceColor', [0.3 0.7 0.3], 'FaceAlpha
 xlabel('SOC [%]'); ylabel('Open-circuit voltage [V]');
 yyaxis right; plot(100 * socs, Pdis_max / 1e3, '-', 'LineWidth', 1.2); plot(100 * socs, Pchg_max / 1e3, '--', 'LineWidth', 1.2);
 ylabel('Power limit [kW]');
-title(sprintf('%.0f kWh pack: OCV, window, power limits (%.1fC / %.1fC)', B.E_kWh, B.C_dis, B.C_ch));
+title(sprintf('%s, %.2f kWh: OCV and power limits (%.1fC / %.1fC)', B.layout, B.E_kWh, B.C_dis, B.C_ch));
 legend('OCV', 'HW8 table', 'usable window', 'max discharge', 'max charge', 'Location', 'southoutside', 'NumColumns', 3);
 nexttile; hold on; grid on; box on;
 plot(t, Voc, 'k--', 'LineWidth', 1.2); plot(t, Vt, 'b', 'LineWidth', 1.6);
@@ -166,7 +157,7 @@ title(sprintf('%.0f A (10C) discharge step from SOC = 60 %%', I_step));
 ylim([floor(min(Vt) / 10) * 10 - 10, ceil(max(Voc) / 10) * 10 + 10]);
 exportgraphics(f, fullfile(resDir, 'comp_battery.png'), 'Resolution', 150); close(f);
 
-%% ---- 6. Motor + inverter energy on each cycle (no battery or friction-brake limits) ----
+% Motor + inverter energy on each cycle
 E = struct();
 for c = 1:2
     o = OP.(cyc_names{c});
@@ -180,7 +171,7 @@ for c = 1:2
         'd_km', o.d_km);
 end
 
-%% ---- Summary ----
+% Summary
 rows = { ...
     'Motor peak efficiency', eta_pk, '%';
     'Motor efficiency at rated corner (T_pk, w_b)', eta_corner, '%';
@@ -222,13 +213,12 @@ writetable(Tsum, fullfile(resDir, 'component_summary.csv'));
 disp(Tsum);
 assert(ok_chk && abs(I_chk - I_step) < 1e-6, 'battery_current does not reproduce the step current');
 
-%% ======================= local functions =======================
 function setLight(f)
 try, theme(f, 'light'); catch, try, f.Theme = 'light'; catch, end, end
 end
 
 function P_lim = battery_power_limit(SOC, B, sgn)
-% Terminal power at the current limit (sgn = +1 discharge, -1 charge), capped at V_oc^2/(4R).
+% Battery terminal power at the current limit.
 Voc = interp1(B.SOC_bp, B.OCV_tb, SOC);
 if sgn > 0, R = B.R_dis; I = B.I_max_dis; else, R = B.R_ch; I = -B.I_max_ch; end
 P_lim = (Voc - R * I) * I;

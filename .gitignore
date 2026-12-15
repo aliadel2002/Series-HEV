@@ -1,0 +1,21 @@
+# MATLAB and Simulink build files
+slprj/
+*.slxc
+*.asv
+*.autosave
+*.mexw64
+
+# Python
+__pycache__/
+*.pyc
+
+# Paper: only the PDF is in the repo
+paper/*
+!paper/paper.pdf
+
+# Kept locally, not in the repo
+references/
+submission/
+HANDOFF.md
+TODO_TrackB.md
+REVIEW_requirements.md

@@ -1,0 +1,23 @@
+component,quantity,value,unit
+Traction motor (PMSM),"peak / continuous power","85 / 55",kW
+,"peak / continuous torque","342 / 221",N m
+,"base / maximum speed","2375 / 9500",rpm
+Traction inverter,"two-level IGBT (Infineon FS400R07A1E3 data): V_on, R_on per device / f_sw","0.81 V, 2.97 mohm / 10 kHz",-
+Engine-generator set,"DC rating","58",kW
+,"engine (Honda L15B7 map scaled by k)","k = 0.458, 59.6 kW, 0.69 L equivalent",-
+,"best point (DC power, speed, fuel-to-DC)","21.8 kW, 3095 rpm, 230 g/kWh (36.3 %)",-
+Battery (NiMH power cells),"layout, energy / capacity","292 cells in series x 2 strings (350.4 V), 4.56 kWh / 13.0 Ah",-
+,"R discharge / charge","0.087 / 0.130",ohm
+,"current limits discharge / charge","200 / 180",A
+,"discharge power at 40 % SOC, SOC window","64 kW, 40-80 %",-
+Driveline,"final-drive ratio G, wheel radius","7.0, 0.30 m",-
+Control strategy,"thermostatic: genset on at / off at","SOC 50 % / 56 %, 21.8 kW (best point)",-
+Performance,"0-60 mph (target <= 9 s)","8.74",s
+,"130 km/h: DC power needed / genset rating","30.2 / 58",kW
+,"100 km/h on 5 deg: DC power needed / genset rating","54.7 / 58",kW
+,"top speed (motor maximum speed)","153",km/h
+Fuel economy (1500 kg),"UDDS / HWFET / combined, SOC-corrected","68.5 / 57.4 / 63.0",mpg
+,"UDDS / HWFET / combined, raw","71.9 / 58.8 / 65.3",mpg
+,"end SOC - start SOC (UDDS / HWFET)","-1.4 / -1.2",%
+,"engine starts (UDDS / HWFET)","4 / 4",-
+Mass sensitivity,"mass, combined mpg with mass growing with size","1499 kg, 63.0",-

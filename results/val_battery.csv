@@ -1,7 +1,7 @@
 Quantity,Value,Unit
-max |V_map - V_sim|,0.0231000000013637,V
-rms V_map - V_sim,0.0035619084777185,V
-max |SOC_map - SOC_sim|,0.0385000000026281,% SOC
-max |I(P) - I_sim| (battery_current),2.8066438062524e-13,A
-SOC at end (circuit),15.4972222221967,%
-circuit run time,6.0794413,s
+max |V_map - V_sim|,0.0231032967033684,V
+rms V_map - V_sim,0.00356525098918308,V
+max |SOC_map - SOC_sim|,0.0384615384615428,% SOC
+max |I(P) - I_sim| (battery_current),2.55795384873636e-13,A
+SOC at end (circuit),15.5100427350506,%
+circuit run time,22.3161942,s

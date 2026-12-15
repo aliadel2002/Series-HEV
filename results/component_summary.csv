@@ -12,25 +12,25 @@ Quantity,Value,Unit
 "Motor loss coefficient kw (pure P6 scaling)",2.48630694841435e-05,W/(rad/s)^3
 "Motor constant loss P0",566.666666666667,W
 "Motor torque constant k_t (p = 4, i_d = 0)",1.19087041411107,N m/A
-"Inverter efficiency at 26 m/s cruise",97.3613894532117,%
-"Inverter loss at rated motor corner",3.15266976884819,kW
-"Inverter DC current at rated motor corner",268.482312920609,A
+"Inverter efficiency at 26 m/s cruise",97.591503731878,%
+"Inverter loss at rated motor corner",2.86080907378821,kW
+"Inverter DC current at rated motor corner",267.323406610706,A
 "Generator efficiency at rated point",97.575,%
-"Rectifier efficiency at rated generator power",99.53434225844,%
-"Rectifier loss at rated generator power",181.74621653085,W
-"Battery capacity",14.2857142857143,Ah
-"Battery R_dis",0.0789930555555556,ohm
-"Battery R_ch",0.118489583333333,ohm
-"Battery max discharge power at SOC 50 %",71.3492063492064,kW
-"Battery max charge power at SOC 50 %",72.2843406593407,kW
-"Battery step check: battery_current returns I",142.857142857143,A
+"Rectifier efficiency at rated generator power",99.5348713587072,%
+"Rectifier loss at rated generator power",279.709436999623,W
+"Battery capacity",13,Ah
+"Battery R_dis",0.0869047619047619,ohm
+"Battery R_ch",0.130357142857143,ohm
+"Battery max discharge power at SOC 50 %",65.0019809523809,kW
+"Battery max charge power at SOC 50 %",65.8539257142857,kW
+"Battery step check: battery_current returns I",130,A
 "UDDS shaft energy motoring",1.55316960196602,kWh
 "UDDS shaft energy braking",0.618696086536083,kWh
-"UDDS DC energy drawn (motor + inverter)",1.82929622724909,kWh
-"UDDS DC energy returned by regen (no limits)",0.516984334878589,kWh
+"UDDS DC energy drawn (motor + inverter)",1.81759793615507,kWh
+"UDDS DC energy returned by regen (no limits)",0.522491465645022,kWh
 "HWFET shaft energy motoring",2.01636484971351,kWh
 "HWFET shaft energy braking",0.18222252757538,kWh
-"HWFET DC energy drawn (motor + inverter)",2.34355403412129,kWh
-"HWFET DC energy returned by regen (no limits)",0.153744627156442,kWh
-"UDDS net DC energy per km",109.448354617513,Wh/km
-"HWFET net DC energy per km",132.663061120563,Wh/km
+"HWFET DC energy drawn (motor + inverter)",2.33685570429258,kWh
+"HWFET DC energy returned by regen (no limits)",0.154563744369995,kWh
+"UDDS net DC energy per km",108.013402207133,Wh/km
+"HWFET net DC energy per km",132.207639049005,Wh/km

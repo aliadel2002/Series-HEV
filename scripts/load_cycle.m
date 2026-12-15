@@ -1,8 +1,5 @@
 function [cyc, t_end] = load_cycle(name)
-%LOAD_CYCLE  Read a drive cycle from final-project/data.
-%   [cyc, t_end] = load_cycle('UDDS' | 'HWFET')
-%   cyc   - N-by-2 matrix [time (s), speed (mph)], 1 Hz EPA trace
-%   t_end - last time point (UDDS 1369 s, HWFET 765 s)
+% Read a drive cycle from data/.
 
 dataDir = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'data');
 switch upper(name)

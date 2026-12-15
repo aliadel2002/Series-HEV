@@ -1,6 +1,6 @@
 # ECE 51018 Final Project — Track B (Series HEV), Solo — To-Do
 
-Sources: `lec31/HEV_Final_Project_Handout.pdf` (governs the technical requirements), `lec31/ECE_51018_Final_Project_IEEE_Guidelinesb.docx` (paper and rubric), `lec31/ProjectIntroduction_transcript.txt` (TA walkthrough), `hw/hw3/veh.slx` plus your HW3 grading feedback.
+**Handoff summary: `HANDOFF.md`. Requirement review (2026-12-12): `REVIEW_requirements.md`.** Sources: `lec31/HEV_Final_Project_Handout.pdf` (governs the technical requirements), `lec31/ECE_51018_Final_Project_IEEE_Guidelinesb.docx` (paper and rubric), `lec31/ProjectIntroduction_transcript.txt` (TA walkthrough), `hw/hw3/veh.slx` plus your HW3 grading feedback.
 
 ## Announcements and feedback (read first)
 
@@ -13,7 +13,7 @@ Sources: `lec31/HEV_Final_Project_Handout.pdf` (governs the technical requiremen
   - Validate components "in electrical circuit… in Simscape" ("real-life components, not something done in MATLAB code").
 - **Handout typo:** the Track B task list restarts at 1 after step 7. Those are steps **8** (global optimization) and **9** (recommendation).
 - **Originality:** every plot and number in the paper must come from your own simulations. Published maps and datasheets are allowed as cited *inputs*.
-- **Due date:** not in the L31–L37 transcripts or the handout. **Check Brightspace.**
+- **Due date (Lecture 38): project submission Monday, December 14.**
 
 ## Decisions
 
@@ -90,12 +90,26 @@ If installing isn't possible, the fallback is `fminsearch` (base MATLAB, local, 
 
 ## D. To-do: modeling and analysis
 
+### Model revision 2026-12-12 (after the requirement review, `REVIEW_requirements.md`) — current numbers
+Three changes, then a full rebuild. **Numbers in steps 3–10 below that predate this note are superseded by this block** (step text kept for the history of decisions).
+1. **Grade sustained by the genset alone** (`P.sweep.grade_genset_only = true`, default in `evaluate_design.m`): the 32 kW-genset design held 5° at 100 km/h for only ≈ 2.4 min. Nominal genset 40 → **60 kW** (grade needs 54.9 kW DC). Genset best point now 22.8 kW DC at 3095 rpm, still 230 g/kWh_dc.
+2. **Inverter conduction with I²R**: P_cond = (6/π)·V_on·I_pk + 1.5·R_on·I_pk², V_on = 0.81 V, R_on = 2.97 mΩ from the Infineon FS400R07A1E3_S7 datasheet (V3.2, 2017-09-28; 125 °C; V_CE(sat) 1.60 V at 400 A, output-characteristic slope 1.97 mΩ, plus 1.00 mΩ lead resistance per switch). Replaces the course's flat 2 V drop (L29), which with an added R would double-count. Same V_on, R_on in the Simscape IGBT bridge: map 7–21 % below the circuit (L29 2·V_on·I_dc form 66–91 % low). Rated corner loss 2.86 kW (was 3.15). Efficiency now falls with torque (95.8–97.7 %).
+3. **Battery cell layout**: 292 NiMH cells in series (350.4 V) × N_p strings (Lecture 32 Prius cell 1.2 V, 6.5 Ah, R and current limits per cell/string), `make_battery([], 'power', N_p)`; 2.28 kWh per string. Nominal **292s2p = 4.56 kWh**, 13.0 Ah, R_dis 0.087 Ω, 200 A / 180 A, ≈ 64 kW at 40 % SOC. Sweep and optimizer use integer N_p.
+4. Inputs copied into `data/inputs/` (HW3 `veh.slx`, EPA Honda map file): the project needs nothing outside `final-project/`.
+
+**Current results** (`run_all`, 2026-12-12):
+- Step 3: motor 95.9 % at the rated corner; inverter 2.86 kW at rated (267 A dc), 97.6 % at 26 m/s cruise; generator 97.6 %; battery step 130 A → 11.3 V. Simscape: battery 23 mV, rectifier 1.6 %, PMSM 0.15 %, inverter 7–21 %.
+- Steps 5–7 (nominal 85 kW / 60 kW / 292s2p / G 8), raw / SOC-corrected mpg: thermostatic UDDS 69.4 / 68.5 (2 starts, ΔSOC −0.4 %), HWFET 51.3 / 56.5 (3 starts, +5.0 %), **combined 62.5**; load-following UDDS 67.7 / 64.9 (17 starts), HWFET 52.6 / 55.0, combined 60.0. Thermostatic stays the baseline. Energy balance residual 1.3e-5 kWh.
+- Step 8: 2430 designs (motor 70–130 kW ×9, genset 30–80 kW ×9, N_p 1–5, G 6–8.5 ×6); feasible thermostatic 530, load-following 632. Static failures: grade 1275, 0–60 962, 130 km/h 575. Best 85 / 55 / 5 strings (11.4 kWh) / 6.5 → **64.2** (th), 61.8 (lf). Controller sweep at nominal: thermostatic best 62.5 at P_on 21 kW, 55–65 %; load-following 59.7–60.4 (best K 50 kW, τ 10 s).
+- Step 9 (1500 kg, N_p ≤ 4): ga **64.4** (84.8 kW / 59.3 kW / 4 strings / G 6.44, SOC 55.9–59.7 %, 1489 evaluations, 3.5 min); surrogateopt 64.2 (83.8 / 72.4 / 4 / 6.66, 1000, 3.3 min); load-following surrogateopt 61.9 (grid 61.8). Mass model (N_p ≤ 6): 46 Wh/kg → 81.3 / 54.7 / **2 strings** / 7.48, 1497 kg, 63.6; 75 Wh/kg → 82.9 / 54.9 / 2 / 7.02, 63.6.
+- Step 10: **recommended 85 kW / 58 kW / 292s2p (4.56 kWh) / G 7.0, thermostatic SOC 50–56 %, genset at its 21.8 kW best point** → UDDS 68.5, HWFET 57.4, **combined 63.0 mpg** (65.3 raw), ΔSOC −1.4 / −1.2 %, 4 / 4 starts, 0–60 8.74 s, grade 54.7 of 58 kW, 130 km/h 30.2 kW, top speed 153 km/h; with the mass model 1499 kg, 63.0, feasible. Grid best and optimizer best fail 0–60 once mass is counted (1646 kg / 9.82 s, 1599 kg / 9.58 s). Highway penalty vs a best-case direct-drive engine: **+8.4 % fuel on HWFET**, −16.9 % on UDDS; generator + rectifier 96.9 %, inverter + motor 87.3 %, both conversions 84.6 % on HWFET (0.36 kWh, 6.2 % of the fuel energy).
+
 ### 0. Setup
 - [x] Folders: `final-project/{models,scripts,data,results,paper}`.
 - [ ] Put the project under git (cheap undo during the sweep work).
 - [x] `init_params.m` → struct `P` (handout constants, grade, G = 8, r = 0.30, D2 targets, dt = 0.1 s) plus `cyc`. *Add component sizes and controller parameters as those steps are built.*
 - [x] `data/udds.csv`, `data/hwfet.csv`; `scripts/load_cycle.m`.
-- [ ] `run_all.m`: rebuilds every figure and table from scratch (the "runs without editing" requirement).
+- [x] `run_all.m`: rebuilds every figure and table from scratch (the "runs without editing" requirement). Steps 0–6 run cold in ≈ 4.5 min (2026-12-12). Add steps 7–10 to it as they are built.
 
 ### 1. Fix `veh.slx` → project wheel-demand model — **done 2026-11-28**
 `models/veh_roadload.slx`, built by `scripts/build_veh_roadload.m` from a *copy* of `hw/hw3/veh.slx` (HW3 file unchanged, same hash). Run with `scripts/run_road_load.m`.
@@ -144,43 +158,120 @@ If installing isn't possible, the fallback is `fminsearch` (base MATLAB, local, 
 - [ ] **Battery:** OCV(SOC) from `hw8_params.m`, R_int, Coulomb counting (L34 form), I from P = V_oc·I − R·I², SOC window, charge and discharge power limits; N_s × N_p optional (TA). → *OCV vs. SOC plot; voltage sag for a current step (ΔV = I·R).*
 - [ ] **Required:** build Simscape Electrical benches (`PMSM` + `Converter (Three-Phase)`, `Battery (Table-Based)`, `Rectifier (Three-Phase)`) and show they match the map models at the test points. Take screenshots.
 
-### 4. Genset model and best point (handout step 3)
-- [ ] Honda L15B7 map (`hw/hw5/6- …Fuel Map Data.xlsx`, `7- engine_…m`) + generator + rectifier → one unit: fuel in, P_DC out.
-- [ ] For each P_DC: min-fuel (ω, T) → **optimal operating line**.
-- [ ] → *fuel rate (g/s) and BSFC (g/kWh) vs. P_DC with the best-efficiency point marked.*
-- [ ] Genset size scaling: scale the engine torque axis by P_rated/P_Honda (BSFC unchanged). State the assumption.
+### 4. Genset model and best point (handout step 3) — **done 2026-12-12**
+`scripts/import_honda_map.m` → `data/honda_L15B7.mat` (EPA ALPHA map parsed from `hw/hw5/7- engine_…m`; 130 kW, min BSFC 223 g/kWh at 3000 rpm). `scripts/make_genset.m` (called in `init_params.m` as `P.gs = make_genset(40e3, P)`), `scripts/genset_analysis.m` → `results/genset_map.png`, `genset_ool.png`, `genset_summary.csv`, `genset_ool.mat`. Fuel constants `P.fuel` (33.7 kWh/gal, 2.82 kg/gal → 43.0 kJ/g).
+- [x] Engine + generator + rectifier → one unit: fuel (g/s) in, P_DC out. Generator sized to the scaled engine (41.1 kW, 6600 rpm, x = 2, direct drive).
+- [x] **Size scaling:** engine torque and fuel scaled by k (BSFC unchanged at the same speed and relative load = displacement scaling); k = 0.316 for 40 kW DC (41.1 kW engine, ≈ 0.47 L equivalent). State the assumption (no change in friction/heat-loss share with size).
+- [x] **Optimal operating line** on a 140 × 150 speed–torque grid. **Best point: 15.0 kW DC at 3095 rpm, 48 N·m, 0.96 g/s → 230 g/kWh_dc, 36.3 % fuel→DC.** Flat (≤ 235 g/kWh_dc) from ≈ 9 to 21 kW.
+- [x] **Rating:** holding 130 km/h needs 30.6 kW DC (motor + inverter); 40 kW gives 31 % margin. 100 km/h needs 16.4 kW, 90 km/h 13.0 kW.
+- **Paper/sweep point:** above ≈ 22 kW the scaled turbo engine enters its enrichment region (BSFC 300–370 g/kWh); at 130 km/h the 40 kW genset runs at only 24 % efficiency. A larger genset puts highway power nearer the sweet spot but costs at low load → genset rating is a key sweep variable.
 
-### 5. Thermostatic controller (handout step 4)
-- [ ] Genset on at its best point when SOC ≤ SOC_on, off at SOC ≥ SOC_off (hysteresis); battery covers the rest.
-- [ ] Charge sustaining on **UDDS**: |SOC_end − SOC_0| within tolerance (tune SOC_0 or apply an equivalent-fuel ΔSOC correction; state which).
+### 5. Thermostatic controller (handout step 4) — **done 2026-12-12**
+`scripts/simulate_series.m` (backward-facing cycle simulation used by every controller, the sweep and the optimizer: wheel force → motor → inverter → DC bus; battery = bus demand − genset; regen limited by the motor envelope and the battery charge limit, rest to friction brakes; genset fuel from the optimal operating line; energy-flow totals in `R.E`). `scripts/run_thermostatic.m` → `results/thermo_{UDDS,HWFET}.png/.mat`, `thermo_summary.csv`. Parameters `P.ctl.th` in `init_params.m`.
+- [x] Genset on at its best point (15.0 kW DC, 3095 rpm) when SOC ≤ 55 %, off at SOC ≥ 65 %; SOC0 = 60 %.
+- [x] **Charge sustaining:** SOC stays in 54.7–65.5 %; end ΔSOC = +2.9 % (UDDS), −0.4 % (HWFET). Fuel also reported with the ΔSOC correction: chemical-energy change ÷ (LHV × best genset efficiency 36.3 %). *State this method.*
+- [x] **UDDS: 342 g fuel, 61.4 mpg (67.9 mpg corrected), 2 starts, 357 s on, 7.9 Ah throughput. HWFET: 505 g, 57.3 mpg (56.8 corrected), 2 starts, 526 s on, 5.0 Ah.** Battery current 119 A max / −136 A min (limits 220 / −198 A); no unmet demand; DC-bus energy balance closes to 1e-14 kWh.
+- [x] All braking is recovered (UDDS 0.52 kWh DC back to the bus); cycle braking never reaches the motor or charge limits, so friction braking is 0. No low-speed regen cut-off is modeled — state it.
+- [ ] Not modeled yet: minimum engine on/off time and a start fuel penalty (consideration E5). Only 2 starts per cycle here, so the effect is small; needs a cited value if added.
 
-### 6. Load-following controller and comparison (handout step 5)
-- [ ] P_gen = moving-average(P_demand) + K·(SOC_target − SOC), held on the optimal line, clipped to [P_min, P_max], **rate-limited**.
-- [ ] For 2 controllers × 2 cycles, report: fuel, MPG, number of engine starts and stops, battery throughput (∫|P_b|dt, Ah), engine operating points. → *SOC(t), engine on/off(t), points on the BSFC map (4 sets).*
+### 6. Load-following controller and comparison (handout step 5) — **done 2026-12-12**
+Load-following branch in `scripts/simulate_series.m`; parameters `P.ctl.lf` in `init_params.m`. `scripts/run_controllers.m` → `results/ctl_summary.csv`, `ctl_{UDDS,HWFET}.png` (genset power + SOC, both controllers), `ctl_operating_points.png` (engine points on the BSFC map, 4 sets), `ctl_{th,lf}_{UDDS,HWFET}.mat`.
+- [x] Load-following: P_cmd = first-order average of the DC bus demand (τ = 30 s) + 150 kW × (0.60 − SOC), on the OOL, clipped to [5, 40] kW, rate-limited 2 kW/s; starts at P_cmd ≥ 6 kW or SOC ≤ 45 %, stops at P_cmd < 4 kW (and SOC ≥ 50 %). Parameters are hand-picked first values — the sweep/optimizer can tune τ, K_soc and the thresholds.
+- [x] **Comparison (SOC-corrected mpg):**
 
-### 7. Baseline (handout step 6)
-- [ ] Nominal set: UDDS, HWFET and combined (55/45 harmonic) MPG.
-- [ ] **Energy flow:** fuel → engine loss → generator and rectifier loss → battery loss/ΔSOC → inverter loss → motor loss → wheel (aero, rolling, friction brake) plus regen recovered. Sankey or stacked bar.
-- [ ] SOC trajectory.
+| Cycle | Controller | mpg (raw / corrected) | ΔSOC | starts | engine on | battery Ah | mean genset kW | g/kWh_dc |
+|---|---|---|---|---|---|---|---|---|
+| UDDS | Thermostatic | 61.4 / **67.9** | +2.9 % | 2 | 357 s | 7.9 | 15.0 | 230 |
+| UDDS | Load-following | 69.4 / **66.1** | −1.3 % | **17** | 568 s | 6.0 | 8.0 | 239 |
+| HWFET | Thermostatic | 57.3 / **56.8** | −0.4 % | 2 | 526 s | 5.0 | 15.0 | 230 |
+| HWFET | Load-following | 53.9 / **56.4** | +2.1 % | 2 | 717 s | 3.0 | 11.6 | 233 |
 
-### 8. Grid sweep (handout step 7)
-- [ ] Variables: motor power, genset power, battery size (N_s × N_p or kWh), G, controller parameters.
-- [ ] Feasibility per point: 0–60 ≤ 9 s, 130 km/h sustained by the genset alone, 5° at 100 km/h, battery power and C-rate never exceeded, SOC in its window, charge sustaining.
-- [ ] → *MPG vs. motor power, genset power and battery size, **infeasible region shaded.***
+- **Paper points:** thermostatic is slightly better on fuel (always at the 230 g/kWh best point) but cycles the battery harder (+30–70 % Ah throughput, wider SOC swing 55–65 % vs 57–62 %). Load-following runs at lower power along the OOL (8–12 kW, 233–239 g/kWh) and on UDDS starts the engine 17 times — start penalty / minimum on-time (E5) would penalize it further. The margin between controllers (≈ 1–3 %) is smaller than the ΔSOC correction itself, so state the correction method clearly.
+- [ ] Optional: minimum on-time and start fuel penalty (needs a cited value); tune load-following parameters in step 8/9.
 
-### 9. Global optimization (handout step "1", really 8)
-- [ ] Objective: min combined fuel subject to the constraints (penalty or nonlinear constraints). Use `ga` or `surrogateopt` (needs section C).
-- [ ] Compare with the best sweep point: answer, number of simulations, wall time.
+### 7. Baseline (handout step 6) — **done 2026-12-12**
+`scripts/run_baseline.m` (nominal `init_params.m`, both controllers, calls `simulate_series`) → `results/baseline_summary.csv`, `baseline_energy_flow.png` (waterfall, 2 cycles × 2 controllers), `baseline_soc.png`, `baseline_mpg.png`. Runs cold from any folder in ≈ 35 s; added to `run_all.m`.
+- [x] Nominal set: UDDS, HWFET and combined (55/45 harmonic) MPG:
 
-### 10. Recommendation (handout step "2", really 9)
-- [ ] Final spec table: motor, inverter, genset, battery, G, strategy and parameters.
-- [ ] Physical explanation of where the optimum sits.
-- [ ] Optional: highway double-conversion penalty, η_gen·η_rect·η_inv·η_mot on HWFET vs. direct engine drive.
+| Controller | UDDS raw / corr. | HWFET raw / corr. | **Combined raw / corr.** |
+|---|---|---|---|
+| Thermostatic | 61.4 / 67.9 | 57.3 / 56.8 | 59.5 / **62.4** |
+| Load-following | 69.4 / 66.1 | 53.9 / 56.4 | 61.4 / **61.3** |
+
+- **Baseline = thermostatic** (best SOC-corrected combined, 62.4 vs 61.3 mpg; 2 starts per cycle vs 17 on UDDS). Raw combined favours load-following only because it ends UDDS with −1.3 % SOC; the corrected numbers are the fair comparison.
+- [x] **Energy flow** (kWh, thermostatic UDDS / HWFET): fuel 4.087 / 6.030 → genset loss 2.601 / 3.838 → genset DC 1.485 / 2.192 → battery loss 0.032 / 0.021, ΔSOC stored +0.142 / −0.019 (drawn) → braking energy at wheels 0.651 / 0.192, all recovered (friction braking 0) → inverter loss 0.084 / 0.069, motor loss 0.294 / 0.287, final-drive loss 0.110 / 0.110 → wheel traction 1.476 / 1.916. Inverter, motor and final-drive losses include the regen path. Waterfall, no Sankey.
+- [x] **Balance closes:** fuel + wheel braking − Σ sinks = −1.0e-5 kWh (UDDS th), −6.9e-6 (HWFET th), ≤ 0.0003 % of fuel for all four runs. The remainder is the mean-OCV approximation in `R.E.bat_dchem`; with the exact ∫V_oc(SOC)·I dt the residual is ≈ 1e-15 kWh. DC-bus balance (genset + battery = inverter DC) ≈ 1e-14 kWh.
+- **Paper points:** the genset loses 64 % of the fuel energy (36.3 % fuel→DC at the best point) and dominates; the electric path from DC bus to wheels (battery + inverter + motor + final drive) loses ≈ 0.5 kWh per cycle. Regen returns 0.65 kWh at the wheels on UDDS (≈ 44 % of the traction energy) but only 0.19 kWh on HWFET (10 %).
+- [x] SOC trajectory: thermostatic 54.7–65.5 % (UDDS), 54.8–65.0 % (HWFET); load-following stays within 57.5–62.1 %.
+
+### 8. Grid sweep (handout step 7) — **done 2026-12-12**
+`scripts/evaluate_design.m` (checks + both cycles for one design), `scripts/run_sweep.m` (grid, parallel pool, ≈ 13 min on 8 workers), `scripts/plot_sweep.m` (figures from `results/sweep_results.mat`) → `results/sweep_grid.csv` (every design), `sweep_summary.csv`, `sweep_controller.csv`, `sweep_1d.png`, `sweep_maps.png`, `sweep_controller.png`. Added to `run_all.m`.
+- [x] Grid: motor P_pk 70–130 kW (9), genset 20–60 kW (9), battery 2–10 kWh (7), G 6–8.5 (6) = **3402 designs × 2 controllers × 2 cycles**. Held fixed: **mass 1500 kg (E8)**, motor 9500 rpm and x = 4, P_cont/P_pk = 55/85, power cells, controllers as in `init_params.m` (thermostatic P_on = the genset's best point; load-following P_max = rating).
+- [x] Feasibility per point:
+  - 0–60 ≤ 9 s with the motor envelope, adhesion **and the DC power limit** (genset rating + battery discharge limit at 40 % SOC). Reproduces 8.63 s at the nominal design.
+  - 130 km/h: motor max speed and continuous envelope, DC power ≤ genset rating (genset alone).
+  - 5° at 100 km/h: motor continuous envelope, DC power ≤ genset + battery (`P.sweep.grade_genset_only = true` makes it genset-only; nominal needs 55 kW DC, so that would push the genset to ≥ 55 kW).
+  - Cycles: demand always met (motor and battery current limits), SOC within 40–80 %, **charge sustaining |ΔSOC| ≤ 5 %** per cycle (the handout asks for the pack to end "at essentially the SOC it started at"; 5 % is the nominal thermostatic band half-width; the remainder is handled by the SOC correction).
+- [x] **Results:** feasible designs: thermostatic 674, load-following 984 of 3402. Static failures: 0–60 1731, 130 km/h 1456, grade 840. With a ±5 % band and a 5 % tolerance, thermostatic designs near the limit pass or fail depending on where in the band the cycle ends (scattered grey cells in `sweep_maps.png`); the optimizer narrows the band.
+
+| Controller | Design | Motor / genset / battery / G | 0–60 | UDDS / HWFET / **combined** (corrected) |
+|---|---|---|---|---|
+| Thermostatic | nominal | 85 kW / 40 kW / 5 kWh / 8 | 8.63 s | 67.9 / 56.8 / **62.4** |
+| Thermostatic | best feasible | 85 / 35 / 10 / 6.5 | 8.92 s | 69.1 / 58.2 / **63.7** (+2.1 %) |
+| Load-following | nominal | 85 / 40 / 5 / 8 | 8.63 s | 66.1 / 56.4 / **61.3** |
+| Load-following | best feasible | 85 / 35 / 10 / 6.5 | 8.92 s | 67.8 / 57.7 / **62.8** |
+
+  Best with ≤ 5 kWh: 85 / 35 / 5 / 6.5 → 63.3 (th), 62.4 (lf).
+- **Trends (paper points):**
+  - **Motor:** MPG falls ≈ 0.11 mpg per kW of peak power; the smallest motor that meets 0–60 and the grade wins (85 kW at G = 6.5–8, 90 kW at G = 6). The cycles use ≤ 30 % of the motor, so a bigger motor only adds no-load losses.
+  - **G:** lower is better (lower motor speed → less iron and windage loss), until 0–60 fails at G = 6 for 85 kW; G = 8.5 fails 130 km/h (top speed 126 km/h).
+  - **Genset:** below 32.5 kW the 130 km/h target fails. Thermostatic is almost flat (always at the 230 g/kWh best point); load-following peaks at 35 kW and drops for larger gensets (its OOL power level at cycle loads sits further below the sweet spot).
+  - **Battery:** ≤ 3 kWh fails 0–60 (DC power limit) or the cycle current limits; MPG rises slowly with size (lower R → lower loss, more regen accepted). **The best point is at the grid edge (10 kWh) only because mass is held at 1500 kg** — with mass growing with battery size the optimum would move down (decision E8).
+- [x] **Controller parameters at the nominal hardware** (`sweep_controller.png`): thermostatic is best at P_on = 15 kW (the genset's best point), 62.4–62.5 mpg for any band; P_on ≥ 24 kW drops to 37–56 mpg (enrichment region); P_on ≤ 10 kW fails charge sustaining for wide bands. Load-following is insensitive: 60.9–61.5 mpg over K_soc 50–400 kW and τ 10–120 s (best 61.5 at K_soc = 50 kW, τ = 10 s).
+- [x] E8 decided (2026-12-12): main results keep **m = 1500 kg** (the IEEE guidelines say both tracks use the handout's 1500 kg); mass growing with component size is a sensitivity study in step 9.
+
+### 9. Global optimization (handout step "1", really 8) — **done 2026-12-12**
+`scripts/opt_objective.m` (design vector → objective + constraint margins, via `evaluate_design`), `scripts/opt_penalized.m` (ga fitness), `scripts/run_optimization.m` (5 runs, 6–13 min on 8 workers depending on machine load) → `results/opt_summary.csv`, `opt_results.mat`, `opt_convergence.png`. Added to `run_all.m`.
+- [x] Variables (handout design variables): motor P_pk 70–130 kW, genset 20–60 kW, battery 2–10 kWh, G 6–8.5, plus the genset control parameters: thermostatic engine-on SOC 0.42–0.60 and band width 0.02–0.20 (engine-off = on + band, start SOC = middle of the band), load-following K_soc 50–400 kW and τ 10–120 s.
+- [x] Objective: combined fuel use [gal/100 mi] = 100·(0.55/MPG_UDDS + 0.45/MPG_HWFET), SOC-corrected. Constraints as in step 8 (0–60 incl. the DC power limit, 130 km/h on the genset alone, grade, demand met, SOC window, |ΔSOC| ≤ 5 %), as continuous margins (`surrogateopt` nonlinear inequalities with ConstraintTolerance 1e-6; `ga` with a penalty of 10 gal/100 mi per unit violation).
+- [x] **Results (mass 1500 kg):**
+
+| Run | Evaluations | Wall time | Motor / genset / battery / G | Control | 0–60 | UDDS / HWFET / **combined** |
+|---|---|---|---|---|---|---|
+| Grid sweep best, thermostatic | 3402 designs (× 2 controllers) | 6.5–12.8 min (both) | 85 / 35 / 10 / 6.5 | SOC 55–65 % | 8.92 s | 69.1 / 58.2 / **63.7** |
+| surrogateopt, thermostatic | 1000 | 1.0–2.4 min | 83.5 / 31.1 / 9.05 / 6.74 | SOC 42.7–56.4 % | 9.00 s | 69.2 / 58.1 / **63.7** |
+| ga, thermostatic | 1488 | 1.2–3.3 min | 85.7 / 30.1 / 10.0 / 6.17 | SOC 59.6–65.6 % | 8.99 s | 69.2 / 58.3 / **63.9** |
+| Grid sweep best, load-following | 3402 | (above) | 85 / 35 / 10 / 6.5 | K 150 kW, τ 30 s | 8.92 s | 67.8 / 57.7 / **62.8** |
+| surrogateopt, load-following | 1000 | 1.0–2.4 min | 84.5 / 31.6 / 8.9 / 6.76 | K 69 kW, τ 85 s | 8.88 s | 67.9 / 57.7 / **62.9** |
+
+  Numbers are from the final run (`results/opt_summary.csv`); wall-time ranges span a quiet machine and a full `run_all`. A buildable design with margins is chosen in step 10.
+
+- **Paper points:**
+  - ga beats the grid by 0.13 mpg (0.2 %); surrogateopt matches it (63.7) or beats it by 0.1 depending on the run, with 2.3–3.4× fewer designs evaluated and ≈ 2–3× less wall time per controller (the grid's time covers both controllers). The objective is very flat near the optimum: every feasible design on the active constraints lands at 63.7–63.9 mpg.
+  - The optimum sits on the active constraints: **0–60 = 9.00 s** (motor as small and G as low as the acceleration target allows), genset just above the 130 km/h requirement (≈ 30.6 kW DC), battery at its upper bound when mass is fixed.
+  - The thermostatic controller stays ahead of load-following after both are tuned (63.7–63.9 vs 62.9–63.2).
+  - surrogateopt is not exactly repeatable with a parallel pool (thermostatic 63.73–63.83 and load-following 62.93–63.25 mpg across four runs); ga is seeded (rng) and repeated exactly.
+- [x] **Mass sensitivity (thermostatic, battery bound raised to 15 kWh, mass = 1500 kg + slopes × (size − nominal), `P.massmodel`):**
+  - 46 Wh/kg (Lecture 32 NiMH, same pack as the battery model): 84.0 kW / 30.0 kW / **4.5 kWh** / G 6.33, 1483 kg → **63.9 mpg** (earlier runs: 3.8–4.8 kWh, 63.9–64.0 mpg).
+  - 75 Wh/kg (Argonne Table 12 PHEV packs): 85.0 / 32.6 / **4.2 kWh** / G 6.19, 1485 kg → 63.7 mpg (earlier runs: 4.2–5.5 kWh, 63.5–63.7; below the 46 Wh/kg result although a lighter pack cannot be worse, so these are local optima on a flat, noisy landscape).
+  - With mass counted, **the battery optimum moves from the 10 kWh bound to ≈ 4–5 kWh**; motor and genset barely change (their mass slopes are small: 0.064 and 0.495 kg/kW). Fuel economy changes < 0.5 %.
+- [ ] Optional: tighten the charge-sustaining handling (e.g. an initial SOC chosen so each cycle ends where it started) if the 5 % tolerance is questioned.
+
+### 10. Recommendation (handout step "2", really 9) — **done 2026-12-12**
+`scripts/run_recommendation.m` (≈ 1 min) → `results/rec_spec.csv` (specification), `rec_compare.csv`, `rec_losses.png`, `rec_cycles.png`, `highway_penalty.png/.csv`, `rec_results.mat`. Added to `run_all.m`; figures in `figures/10_recommendation/`.
+- [x] **Recommended design: 85 kW / 55 kW PMSM (342 N·m, 9500 rpm), G = 7.0, 32 kW genset (Honda L15B7 map scaled by k = 0.253, 32.9 kW engine, best point 12.0 kW DC at 3095 rpm, 230 g/kWh_dc), 5 kWh power-cell battery (14.3 Ah, 71 kW at 40 % SOC), thermostatic control: genset on at 50 % SOC, off at 58 %, at its best point.**
+  - Performance: 0–60 **8.74 s** (3 % margin), 130 km/h needs 30.2 kW DC vs 32 kW (6 % margin), grade needs 54.9 of 102.7 kW available, top speed 153 km/h.
+  - Fuel economy (1500 kg): UDDS **68.5**, HWFET **57.7**, combined **63.2 mpg** SOC-corrected (61.1 raw); ΔSOC −0.1 / +3.1 %; 2 / 1 engine starts. With mass growing with size: 1495 kg, 63.2 mpg, still feasible.
+- [x] **Why not the optimizer's answer:** the optimum (85.7 kW / 30.1 kW / 10 kWh / G 6.17, 63.9 mpg) sits exactly on 0–60 = 9.0 s and on the battery bound. With mass counted it weighs ≈ 1603 kg and **fails 0–60 (9.6 s)**; same for the grid best (1606 kg, 9.58 s). The recommended design gives up 0.7 mpg (1.1 %) at fixed mass for margin on every constraint and feasibility under both mass assumptions (`rec_compare.csv`). It is +1.2 % over the nominal baseline (62.4 mpg).
+- [x] **Physical explanation (paper points, `rec_losses.png`):**
+  - The engine loss is ≈ 62 % of the fuel energy and fixed per kWh of DC energy, because the thermostatic genset always runs at its 230 g/kWh best point (37.5 % fuel→shaft, 96.9 % generator + rectifier). Scaling the engine keeps BSFC unchanged, so **the genset rating does not change its efficiency; it is set by the 130 km/h requirement** (smallest rating that holds it, plus margin).
+  - Fuel economy is therefore decided by the electrical path. **Motor:** sized by 0–60 and the grade, but the cycles use < 30 % of it, so a bigger motor only adds speed-dependent (iron, windage) and constant losses → smallest feasible motor. **G:** lower G lowers motor speed and those losses (HWFET motor loss 0.287 → 0.259 kWh going from G = 8 to 7), until 0–60 runs out of wheel torque → G as low as the acceleration target allows. **Battery:** a larger pack has lower resistance loss and accepts more regen, but the gain is small (≈ 0.1 mpg per kWh) and disappears once its mass is counted.
+- [x] **Highway double-conversion penalty (`highway_penalty.png/.csv`):** energy-weighted efficiencies on HWFET: generator + rectifier 96.9 %, inverter + motor 87.0 % → **both conversions 84.3 %**; the conversion loss is 0.38 kWh = 5.9 % of the fuel energy. Against the same engine driving the wheels directly through the final drive and an ideal lossless variable ratio on its own best-efficiency line (fuel cut at zero demand, no regen — the best case for direct drive), the series HEV uses **6.4 % more fuel on HWFET** (57.7 vs 61.4 mpg) but **19 % less on UDDS** (68.5 vs 55.4 mpg; the direct-drive engine is also 2.8 s short of power on UDDS). So yes, the penalty shows on the highway, it is single-digit, and the city gain outweighs it in the 55/45 combined number.
 
 ## E. Other considerations I spotted
 
 1. **The P6 loss coefficients are a homework toy, and G = 8 puts the highway in their worst corner.** At HWFET cruise (≈ 26 m/s → ω ≈ 690 rad/s) the windage term k_w·ω³ ≈ 3.3 kW, which is why your P6 got only 73.7 % at cruise. That makes the series HEV look much worse on the highway than a real PMSM would. Either rescale k_w (and k_i) to a realistic PMSM map (cite the source), or keep P6 and *discuss* it. Expect the G sweep to push G down.
-2. **The genset is too small for the Honda engine's sweet spot.** The L15B7 is ~96 kW; a ~30–40 kW genset operates it at low load, where BSFC is poor, unless you scale the map (step 4). Say which one you do.
+2. **(Resolved in step 4: engine scaled by k.)** **The genset is too small for the Honda engine's sweet spot.** The L15B7 is ~96 kW; a ~30–40 kW genset operates it at low load, where BSFC is poor, unless you scale the map (step 4). Say which one you do.
 3. **No generator data exists in the course files.** You need a source: reuse the motor loss law in generating mode, or a published PMSM generator map. Same for the IGBT datasheet values.
 4. **DC bus voltage:** simplest is the battery directly on the bus (~350 V, HW8), with no DC-DC. The HW6/HW7 boost to 650 V is optional; state the choice.
 5. **Engine start/stop realism:** minimum on/off time and a start fuel penalty, or the thermostatic controller chatters and the start counts look unrealistically good or bad.
@@ -193,26 +284,26 @@ If installing isn't possible, the fallback is `fminsearch` (base MATLAB, local, 
 12. **Literature (≥ 5 references, ≥ 3 peer-reviewed). Find these early.** Candidates to verify before citing: Jalil, Kheir & Salman, rule-based EMS for a series HEV (ACC 1997; thermostatic vs. power-follower); Gao, Mi & Emadi, "Modeling and simulation of electric and hybrid vehicles," *Proc. IEEE* 2007; Wipke, Cuddy & Burch, ADVISOR 2.1, *IEEE Trans. Veh. Technol.* 1999; plus the book (Ch. 3, 14, 15), the EPA ALPHA Honda map (citation in `hw/hw5/1- Package Content…docx`), and the IGBT datasheet.
 13. **Paper format:** use the IEEE template (IEEEtran, e.g., Overleaf). The course's `latex-article-pdf` style is for homework, not this paper.
 
-## F. To-do: paper (rubric weight in brackets)
+## F. To-do: paper (rubric weight in brackets) — **written 2026-12-14** (`paper/paper.pdf`, 10 pages; `paper/paper.docx`); author name and email are placeholders
 
-- [ ] Title, author, Purdue affiliation, 150–200-word abstract with key numbers, 4–5 index terms.
-- [ ] I. Introduction **[10 %]**: motivation, literature, why series, contributions, outline.
-- [ ] II. System description **[10 %]**: original architecture diagram (engine → gen → rectifier → DC bus ← battery; DC bus → inverter → motor → FD → wheels), modes, parameter table with units and sources.
-- [ ] III. Mathematical modeling **[20 %]**: numbered equations for road load, motor, inverter, genset/BSFC, rectifier, battery, both controllers; every symbol defined; assumptions and limitations.
-- [ ] IV. Simulation methodology **[15 %]**: environment, solver and step, initialization, cycles, controller parameters, validation tests, sweep grid, optimizer settings.
-- [ ] V. Results and discussion **[30 %]**: all required plots and tables; interpretation; plausibility checks (energy balance closes, section A numbers).
-- [ ] VI. Conclusion **[10 %]**: quantitative, trade-offs, limitations, future work, no new results.
-- [ ] Formatting, figures and references **[5 %]**: captions, labeled axes with units, IEEE numbered citations.
+- [x] Title, author, Purdue affiliation, 150–200-word abstract with key numbers, 4–5 index terms.
+- [x] I. Introduction **[10 %]**: motivation, literature, why series, contributions, outline.
+- [x] II. System description **[10 %]**: original architecture diagram (engine → gen → rectifier → DC bus ← battery; DC bus → inverter → motor → FD → wheels), modes, parameter table with units and sources.
+- [x] III. Mathematical modeling **[20 %]**: numbered equations for road load, motor, inverter, genset/BSFC, rectifier, battery, both controllers; every symbol defined; assumptions and limitations.
+- [x] IV. Simulation methodology **[15 %]**: environment, solver and step, initialization, cycles, controller parameters, validation tests, sweep grid, optimizer settings.
+- [x] V. Results and discussion **[30 %]**: all required plots and tables; interpretation; plausibility checks (energy balance closes, section A numbers).
+- [x] VI. Conclusion **[10 %]**: quantitative, trade-offs, limitations, future work, no new results.
+- [x] Formatting, figures and references **[5 %]**: captions, labeled axes with units, IEEE numbered citations.
 
 ## G. Submission checklist
 
-- [ ] IEEE paper (PDF, 6–8 pages)
-- [ ] Models plus `init_params.m` plus `run_all.m`, which run without editing
-- [ ] Scripts and data reproducing every figure, table and optimization result
-- [ ] Model screenshots and architecture diagram
-- [ ] Component validation: motor efficiency map, inverter loss curve, generator efficiency, battery OCV vs. SOC
-- [ ] Genset fuel vs. DC power, best point marked
-- [ ] 2 controllers × 2 cycles: SOC, engine on/off, operating points on the BSFC map
-- [ ] Baseline energy flow
-- [ ] Design-space plots with the feasible region marked
-- [ ] Final powertrain specification and control strategy
+- [x] IEEE paper (PDF, 6–8 pages)
+- [x] Models plus `init_params.m` plus `run_all.m`, which run without editing
+- [x] Scripts and data reproducing every figure, table and optimization result
+- [x] Model screenshots and architecture diagram
+- [x] Component validation: motor efficiency map, inverter loss curve, generator efficiency, battery OCV vs. SOC
+- [x] Genset fuel vs. DC power, best point marked
+- [x] 2 controllers × 2 cycles: SOC, engine on/off, operating points on the BSFC map
+- [x] Baseline energy flow
+- [x] Design-space plots with the feasible region marked
+- [x] Final powertrain specification and control strategy
